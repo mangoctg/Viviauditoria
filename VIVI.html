@@ -3718,7 +3718,7 @@ function normCod(c){
   }
   return v;
 }
-var AUT_RE=/^[A-Z0-9]{5,9}$/;
+var AUT_RE=/^[A-Z0-9]{4,12}$/;
 function esCodigoAUT(c){return AUT_RE.test(normCod(c));}
 /* Números: acepta 1234.56, 1.234.567, 1.234.567,89 y 1,234,567.89 */
 function num(v){
