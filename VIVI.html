@@ -4,6 +4,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VIVI · Cierre diario · Viajero Cartagena</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(function(){
+  if(typeof firebase === 'undefined') return;
+  try {
+    firebase.initializeApp({
+      apiKey:            "AIzaSyCMUTxAGOWhd6ePuIau3lf2ej3GimKOn6Q",
+      authDomain:        "viviauditoria-3cd85.firebaseapp.com",
+      projectId:         "viviauditoria-3cd85",
+      storageBucket:     "viviauditoria-3cd85.firebasestorage.app",
+      messagingSenderId: "898766317299",
+      appId:             "1:898766317299:web:4ef8e529bdb50ba8d87986"
+    });
+    window.__viviDB = firebase.firestore();
+  } catch(e) { console.warn('Firebase init:', e.message); }
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 
@@ -783,6 +801,33 @@ button,input,select{font-family:inherit}
   .vivi-panel{width:100%;max-width:100%}
 }
 
+/* ═══════════ TABLA INFORME DIARIO ═══════════ */
+.inf-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border);margin-top:16px}
+.inf-tbl{width:100%;border-collapse:collapse;font-size:12px;min-width:1100px}
+.inf-tbl thead th{background:var(--surface2);padding:8px 10px;text-align:center;font-weight:700;color:var(--text2);font-size:10.5px;white-space:nowrap;border-right:1px solid var(--border)}
+.inf-tbl thead th.grp{background:var(--surface3);color:var(--text);font-size:11px;border-bottom:1px solid var(--border2)}
+.inf-tbl thead th:last-child{border-right:none}
+.inf-tbl tbody tr{border-top:1px solid var(--border);background:var(--surface)}
+.inf-tbl tbody tr:hover{background:rgba(108,99,255,.05)}
+.inf-tbl tbody td{padding:7px 8px;vertical-align:middle;border-right:1px dotted var(--border);text-align:center}
+.inf-tbl tbody td:last-child{border-right:none}
+.inf-tbl tbody td.td-id{text-align:left;font-weight:600}
+.inf-cell{width:100%;background:transparent;border:none;color:var(--text);font-size:12px;text-align:center;font-family:inherit;padding:2px 4px;border-radius:5px}
+.inf-cell:focus{background:var(--surface2);outline:1px solid var(--accent);outline-offset:1px}
+.inf-cell.edited{color:var(--warning)}
+.inf-sel{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-size:11px;padding:3px 4px;border-radius:5px;cursor:pointer}
+.inf-sel:focus{outline:1px solid var(--accent)}
+.inf-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.inf-toolbar .inf-title{font-size:15px;font-weight:700;flex:1}
+.inf-toolbar .inf-sub{font-size:11.5px;color:var(--text3)}
+.inf-row-actions{display:flex;gap:6px;justify-content:center}
+.inf-row-actions button{background:var(--surface2);border:1px solid var(--border);color:var(--text2);border-radius:6px;cursor:pointer;font-size:11px;padding:3px 8px}
+.inf-row-actions button:hover{color:var(--text);background:var(--surface3)}
+.inf-row-actions button.del{border-color:rgba(255,71,87,.3);color:var(--danger)}
+.inf-row-actions button.del:hover{background:rgba(255,71,87,.1)}
+.inf-empty{text-align:center;padding:36px;color:var(--text3);font-size:13px}
+.inf-sep{border-left:2px solid var(--border2)!important}
+
 </style>
 </head>
 <body>
@@ -914,6 +959,7 @@ button,input,select{font-family:inherit}
 
 <div class="runbar" id="runbar">
   <button class="btn-run" id="btnAll" disabled>▶️ Analizar todo</button>
+      <button class="btn-run" id="btnCertificado" disabled style="background:linear-gradient(135deg,#2ed573,#00a184);margin-left:4px;" title="Generar reporte PDF del cierre">📋 Certificado</button>
   <span class="runhint" id="runhint">Llena las casillas de arriba y este botón corre los tres análisis de una vez.</span>
 </div>
 <div class="sumgrid" id="sumgrid"></div>
@@ -958,29 +1004,74 @@ button,input,select{font-family:inherit}
 <div id="mesOut"></div>
 <div id="mesPend"></div>
 </div>
-<div class="panel" id="panel_hist">
-<div class="intro">
-  <h2>Historial de cierres</h2>
-  <p>Cada vez que corres “Analizar todo”, la plataforma guarda un resumen del día en este computador. Los archivos no se guardan, solo los números. Sirve para ver si el problema mejora o empeora con el tiempo.</p>
+<div class=”panel” id=”panel_hist”>
+<div class=”intro”>
+  <h2>Informe de auditoría diaria</h2>
+  <p>Tabla de registro de cada cierre. Se llena automáticamente al correr “Analizar todo” y todos los campos son editables manualmente. Los registros se guardan en la nube mes a mes.</p>
 </div>
-<div class="hist-top">
-  <select class="hsel" id="histMetrica">
-    <option value="incompletos">Huéspedes con datos incompletos</option>
-    <option value="nohospy">Sin registrar en Hospy</option>
-    <option value="noactual">Hospy sin sincronizar</option>
-    <option value="vencidas">Salidas vencidas</option>
-    <option value="fuente">Fuente mal puesta</option>
-    <option value="sinRegistrar">Cobrado sin registrar ($)</option>
-    <option value="difMonto">Diferencias del banco ($)</option>
-    <option value="ventas">Ventas del día ($)</option>
-  </select>
-  <button class="btnh" id="histExp">📤 Exportar historial</button>
-  <label class="btnh" id="histImp">📥 Importar historial<input type="file" accept=".json"></label>
-  <button class="btnh" id="histDel">🗑️ Borrar todo</button>
-  <span class="sp" id="histInfo"></span>
+
+<!-- toolbar -->
+<div class=”inf-toolbar”>
+  <span class=”inf-title”>📋 Registro diario</span>
+  <span class=”inf-sub” id=”infInfo”></span>
+  <button class=”btnh” id=”infNuevo”>➕ Nuevo registro</button>
+  <button class=”btnh” id=”infExp”>📤 Exportar JSON</button>
+  <label class=”btnh” id=”infImp”>📥 Importar<input type=”file” accept=”.json” style=”display:none”></label>
+  <button class=”btnh” id=”infDel” style=”color:var(--danger)”>🗑️ Borrar todo</button>
 </div>
-<div class="hbars" id="histBars"></div>
-<div id="histTabla"></div>
+
+<!-- tabla -->
+<div class=”inf-wrap”>
+<table class=”inf-tbl” id=”infTbl”>
+<thead>
+  <tr>
+    <th class=”grp” colspan=”2”>Identificación</th>
+    <th class=”grp” colspan=”5”>Reservas</th>
+    <th class=”grp” colspan=”2”>Conciliación</th>
+    <th class=”grp” colspan=”5”>Ventas</th>
+    <th class=”grp” colspan=”1”></th>
+  </tr>
+  <tr>
+    <th>Fecha</th>
+    <th>Auditor</th>
+    <th class=”inf-sep”>N° Huéspedes</th>
+    <th>N° Prob. Encontrados</th>
+    <th>N° Prob. Resueltos</th>
+    <th>N° Sin Novedad</th>
+    <th>N° No Shows</th>
+    <th class=”inf-sep”>N° Pagos Valor Dif.</th>
+    <th>N° Pagos Cód. Parecido</th>
+    <th class=”inf-sep”>Valor A&B</th>
+    <th>Valor Otros Ingresos</th>
+    <th>N° Upgrades</th>
+    <th>Valor Upgrades</th>
+    <th>Venta Tours</th>
+    <th></th>
+  </tr>
+</thead>
+<tbody id=”infBody”>
+  <tr><td colspan=”15” class=”inf-empty”>Corre “Analizar todo” para generar el primer registro, o usa ➕ para crear uno manualmente.</td></tr>
+</tbody>
+</table>
+</div>
+
+<!-- elementos legacy que el JS del historial antiguo necesita — ocultos -->
+<select id=”histMetrica” style=”display:none”>
+  <option value=”incompletos”>Huéspedes con datos incompletos</option>
+  <option value=”nohospy”>Sin registrar en Hospy</option>
+  <option value=”noactual”>Hospy sin sincronizar</option>
+  <option value=”vencidas”>Salidas vencidas</option>
+  <option value=”fuente”>Fuente mal puesta</option>
+  <option value=”sinRegistrar”>Cobrado sin registrar ($)</option>
+  <option value=”difMonto”>Diferencias del banco ($)</option>
+  <option value=”ventas”>Ventas del día ($)</option>
+</select>
+<button id=”histExp” style=”display:none”>exp</button>
+<label id=”histImp” style=”display:none”><input type=”file” accept=”.json”></label>
+<button id=”histDel” style=”display:none”>del</button>
+<span id=”histInfo” style=”display:none”></span>
+<div id=”histBars” style=”display:none”></div>
+<div id=”histTabla” style=”display:none”></div>
 </div>
 <div class="panel" id="panel_aud"><div class="helpbox"><b>Qué hace:</b> revisa los huéspedes en casa y te dice a quién le falta un dato — documento, fecha de nacimiento, habitación, género, correo — y si la fuente de la reserva está bien puesta para los colombianos. <b>Qué necesita:</b> el informe de estancias (obligatorio) y el de reservas del mismo día. <b>Ojo:</b> el informe de reservas suele traer un solo día de llegadas; los huéspedes que llegaron antes se auditan igual, pero sin fuente ni fecha de ingreso.</div><div class="datebar"><label for="aud_opDateInput">Fecha operativa</label><input type="date" id="aud_opDateInput"><span style="font-size:11.5px;color:var(--text3)">Es el día que se está auditando. Cámbiala si estás revisando otra fecha.</span></div>
 
@@ -1652,6 +1743,8 @@ setTimeout(function(){ if(window.__initFecha) window.__initFecha(); },50);
       d.fuente=num(ra.items[2][1]); d.vencidas=num(ra.items[3][1]);
       d.nohospy=A.contarHospy?A.contarHospy().nohospy:0;
       d.noactual=A.contarHospy?A.contarHospy().noactual:0;
+      d.resueltos=A.contarResueltos?A.contarResueltos():0;
+      d.sinNovedad=A.contarSinNovedad?A.contarSinNovedad():0;
     }
     var rv=V&&V.resumen&&V.resumen();
     if(rv){
@@ -1661,9 +1754,51 @@ setTimeout(function(){ if(window.__initFecha) window.__initFecha(); },50);
     }
     var ry=Y&&Y.resumen&&Y.resumen();
     if(ry){ d.ayb=num(ry.items[0][1]); d.otros=num(ry.items[1][1]); d.ventas=num(ry.items[2][1]); }
+    // campos de informe diario con defaults
+    d.noShows=d.noShows||0;
+    d.upgrades=d.upgrades||0;
+    d.valorUpgrades=d.valorUpgrades||0;
+    d.tours=d.tours||0;
+    d.aybCat=d.aybCat||'';
+    d.otrosCat=d.otrosCat||'';
+    d.auditor=d.auditor||sessionStorage.getItem('vivi_user')||'';
     var h=leer(); h[ymd]=d;
     if(!guardar(h)) window.__toast('No pude guardar el historial en este navegador.');
+    // ── Sincronizar también con informe diario (vivi_informe) ───────
+    (function(){
+      try{
+        var KEY_INF='vivi_informe';
+        var hInf=JSON.parse(localStorage.getItem(KEY_INF)||'{}');
+        var prev=hInf[ymd]||{};
+        // preserva campos manuales que el auditor haya llenado
+        hInf[ymd]={
+          fecha:ymd, auditor:d.auditor||prev.auditor||'',
+          huespedes:d.huespedes||0, incompletos:d.incompletos||0,
+          resueltos:d.resueltos||0, sinNovedad:d.sinNovedad||0,
+          noShows:prev.noShows||0,
+          difMonto:d.difMonto||0, sinRegistrar:d.sinRegistrar||0,
+          aybCat:prev.aybCat||'', otrosCat:prev.otrosCat||'',
+          upgrades:prev.upgrades||0, valorUpgrades:prev.valorUpgrades||'0',
+          tours:prev.tours||'0'
+        };
+        localStorage.setItem(KEY_INF,JSON.stringify(hInf));
+      }catch(e){}
+    })();
+    // ── Guardar también en Firebase Firestore ───────────────────────
+    (function(){
+      try {
+        var db = window.__viviDB;
+        if(!db) return;
+        var auditor = sessionStorage.getItem('vivi_user') || 'desconocido';
+        var payload = Object.assign({}, d, {auditor: auditor, ts: Date.now()});
+        db.collection('auditorias').doc(ymd + '_' + auditor).set(payload)
+          .then(function(){ window.__toast('✓ Historial guardado en la nube.'); })
+          .catch(function(e){ console.warn('Firebase guardar:', e.message); });
+      } catch(e) { console.warn('Firebase guardar:', e.message); }
+    })();
     pintar();
+    // actualizar tabla informe
+    if(window.__pintarInforme) window.__pintarInforme();
   };
 
   var METRICAS={
@@ -3511,6 +3646,14 @@ window.__MOD_AUD={load:readFile,loadTrans:readFileTrans,
            {n:'REC Fuente nacionales',h:H,f:nac.map(fila)},
            {n:'REC Todos',h:H,f:allRecords.map(fila)}];
  },
+ contarResueltos:function(){
+   if(!allRecords.length) return 0;
+   return allRecords.filter(function(r){ return r.issues.length>0 && fixedSet.has(r.id); }).length;
+ },
+ contarSinNovedad:function(){
+   if(!allRecords.length) return 0;
+   return allRecords.filter(function(r){ return r.issues.length===0; }).length;
+ },
  resumen:function(){
    if(!allRecords.length) return null;
    var con=allRecords.filter(function(r){return r.issues.length;}).length;
@@ -5124,6 +5267,338 @@ window.__MOD_AYB={emp:cargarEmp,rev:cargarRev,trans:cargarTrans,
   var visto=null;
   try{visto=localStorage.getItem('vivi_tour');}catch(e){}
   if(!visto) setTimeout(abrirTour,600);
+})();
+
+// ── Certificado / Reporte PDF ─────────────────────────────────────────
+(function(){
+  var btnC = document.getElementById('aud_btnCertificado') || document.getElementById('btnCertificado');
+  if(!btnC) return;
+
+  // Habilitar el botón cuando hay análisis
+  var origBtnAll = document.getElementById('aud_btnAll') || document.getElementById('btnAll');
+  if(origBtnAll){
+    var obs = new MutationObserver(function(){
+      btnC.disabled = origBtnAll.disabled;
+    });
+    obs.observe(origBtnAll, {attributes:true});
+  }
+
+  btnC.addEventListener('click', function(){
+    var A = window.__MOD_AUD, V = window.__MOD_VC, Y = window.__MOD_AYB;
+    var ra = A && A.resumen && A.resumen();
+    var rv = V && V.resumen && V.resumen();
+    var ry = Y && Y.resumen && Y.resumen();
+    var auditor = sessionStorage.getItem('vivi_user') || '—';
+    var fechaAud = (function(){
+      try{ var fi = document.getElementById('aud_inputFecha')||document.getElementById('inputFecha'); return fi?fi.value:''; }catch(e){return '';}
+    })();
+    var ahora = new Date();
+    var fmtDate = function(d){ return d.toLocaleDateString('es-CO',{day:'2-digit',month:'long',year:'numeric'}); };
+    var fmtTime = function(d){ return d.toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}); };
+    var cop2 = function(n){ return new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n||0); };
+    var num2 = function(v){ var s=String(v||0).replace(/[^\d\-]/g,''); var n=parseInt(s,10); return isFinite(n)?n:0; };
+
+    // Recolectar datos
+    var huespedes=0,incompletos=0,vencidas=0,fuente=0,nohospy=0,llegadas=0,salidas=0;
+    if(ra){
+      huespedes   = num2(ra.items[0][1]);
+      incompletos = num2(ra.items[1][1]);
+      fuente      = num2(ra.items[2][1]);
+      vencidas    = num2(ra.items[3][1]);
+      nohospy     = A.contarHospy ? A.contarHospy().nohospy : 0;
+    }
+    var difMonto=0, sinRegistrar=0;
+    if(rv){
+      difMonto     = Math.abs(num2(String(rv.items[1][1]).split('/')[1]||0));
+      sinRegistrar = Math.abs(num2(String(rv.items[2][1]).split('/')[1]||0));
+    }
+    var ventas=0, ayb=0, otros=0;
+    if(ry){ ayb=num2(ry.items[0][1]); otros=num2(ry.items[1][1]); ventas=num2(ry.items[2][1]); }
+
+    // Dormitorios / privadas
+    var dormCamas=0, dormIng=0, privHabs=0, privIng=0;
+    try{
+      if(typeof transDorm !== 'undefined'){ dormCamas=transDorm.camas||0; dormIng=transDorm.ingreso||0; }
+      if(typeof transPriv !== 'undefined'){ privHabs=transPriv.habs||0; privIng=transPriv.ingreso||0; }
+    }catch(e){}
+
+    var totalHab = dormIng + privIng;
+
+    var row = function(label, val, cls){
+      return '<tr><td style="padding:7px 12px;color:#555;font-size:13px;">'+label+'</td>'+
+             '<td style="padding:7px 12px;text-align:right;font-weight:700;font-size:13px;'+(cls||'')+'">'+(val)+'</td></tr>';
+    };
+    var sec = function(titulo){ return '<tr><td colspan="2" style="padding:10px 12px 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:#888;border-top:1px solid #eee;">'+titulo+'</td></tr>'; };
+
+    var html = '<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">'+
+      '<title>Certificado de Auditoría · '+fechaAud+'</title>'+
+      '<style>'+
+      '@page{size:A4;margin:20mm 18mm}'+
+      'body{font-family:"Segoe UI",system-ui,sans-serif;color:#1a1a2e;background:#fff;margin:0;padding:0}'+
+      '.wrap{max-width:700px;margin:0 auto;padding:30px 0}'+
+      '.header{display:flex;align-items:center;gap:18px;margin-bottom:28px;padding-bottom:18px;border-bottom:3px solid #6c63ff}'+
+      '.logo-m{width:52px;height:52px;background:linear-gradient(135deg,#6c63ff,#a78bfa);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px}'+
+      '.header-text h1{font-size:20px;font-weight:800;margin:0 0 3px;letter-spacing:-.3px}'+
+      '.header-text p{font-size:12px;color:#666;margin:0}'+
+      '.meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:22px}'+
+      '.meta-box{background:#f8f7ff;border:1px solid #e0deff;border-radius:10px;padding:11px 14px}'+
+      '.meta-box label{display:block;font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}'+
+      '.meta-box span{font-size:14px;font-weight:700;color:#1a1a2e}'+
+      'table{width:100%;border-collapse:collapse;margin-bottom:18px;border-radius:10px;overflow:hidden;border:1px solid #eee}'+
+      'tr:nth-child(even){background:#fafafa}'+
+      '.section-title{font-size:14px;font-weight:700;margin:22px 0 8px;color:#6c63ff;display:flex;align-items:center;gap:8px}'+
+      '.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}'+
+      '.badge-ok{background:#e9f9ef;color:#0f6336}.badge-warn{background:#fff4e0;color:#8a5200}.badge-bad{background:#fdecee;color:#a51e2c}'+
+      '.firma{margin-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:40px}'+
+      '.firma-box{text-align:center;padding-top:12px;border-top:1.5px solid #ccc}'+
+      '.firma-box span{font-size:12px;color:#555}'+
+      '.pie{margin-top:30px;text-align:center;font-size:10.5px;color:#aaa;border-top:1px solid #eee;padding-top:12px}'+
+      '@media print{.no-print{display:none}.wrap{padding:0}}'+
+      '</style></head><body><div class="wrap">'+
+
+      '<div class="header">'+
+        '<div class="logo-m">🏨</div>'+
+        '<div class="header-text">'+
+          '<h1>Certificado de Auditoría Nocturna</h1>'+
+          '<p>Viajero Cartagena · Cierre diario</p>'+
+        '</div>'+
+      '</div>'+
+
+      '<div class="meta">'+
+        '<div class="meta-box"><label>Fecha auditada</label><span>'+(fechaAud||'—')+'</span></div>'+
+        '<div class="meta-box"><label>Auditor</label><span>'+auditor+'</span></div>'+
+        '<div class="meta-box"><label>Generado</label><span>'+fmtDate(ahora)+' · '+fmtTime(ahora)+'</span></div>'+
+      '</div>'+
+
+      '<div class="section-title">🏠 Ocupación</div>'+
+      '<table>'+
+        sec('Reservas')+
+        row('Huéspedes en casa', huespedes)+
+        row('Con datos incompletos', incompletos, incompletos?'color:#d32d3c':'')+
+        row('Fuente incorrecta', fuente, fuente?'color:#b56d00':'')+
+        row('Salidas vencidas', vencidas, vencidas?'color:#d32d3c':'')+
+        row('Sin registrar en Hospy', nohospy, nohospy?'color:#d32d3c':'')+
+      '</table>'+
+
+      (dormCamas||privHabs ? '<div class="section-title">💰 Ingresos por habitación</div>'+
+      '<table>'+
+        sec('Dormitorios')+
+        row('Camas ocupadas', dormCamas)+
+        row('Ingresos dormitorio', cop2(dormIng))+
+        sec('Privadas')+
+        row('Habitaciones ocupadas', privHabs)+
+        row('Ingresos privadas', cop2(privIng))+
+        sec('Total')+
+        row('Total ingresos habitaciones', cop2(totalHab), 'color:#04695a;font-size:15px')+
+      '</table>' : '')+
+
+      (ventas ? '<div class="section-title">📊 Ventas del día</div>'+
+      '<table>'+
+        row('Alimentos y Bebidas', cop2(ayb))+
+        row('Otros Ingresos', cop2(otros))+
+        row('Total ventas', cop2(ventas), 'color:#04695a;font-size:15px')+
+      '</table>' : '')+
+
+      (rv ? '<div class="section-title">🏦 Conciliación bancaria</div>'+
+      '<table>'+
+        row('Cobrado sin registrar', cop2(sinRegistrar), sinRegistrar?'color:#d32d3c':'')+
+        row('Diferencias de monto', cop2(difMonto), difMonto?'color:#b56d00':'')+
+      '</table>' : '')+
+
+      '<div class="firma">'+
+        '<div class="firma-box"><span>Firma del auditor<br><b>'+auditor+'</b></span></div>'+
+        '<div class="firma-box"><span>Visto bueno<br><b>&nbsp;</b></span></div>'+
+      '</div>'+
+
+      '<div class="pie">Este certificado fue generado automáticamente por VIVI · Viajero Cartagena · '+fmtDate(ahora)+'</div>'+
+      '<div class="no-print" style="text-align:center;margin-top:28px">'+
+        '<button onclick="window.print()" style="background:#6c63ff;color:#fff;border:none;padding:12px 32px;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;">🖨️ Imprimir / Guardar PDF</button>'+
+        '<button onclick="window.close()" style="background:#eee;color:#333;border:none;padding:12px 24px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;margin-left:12px;">Cerrar</button>'+
+      '</div>'+
+      '</div></body></html>';
+
+    var w = window.open('','_blank','width=800,height=900');
+    if(w){ w.document.write(html); w.document.close(); }
+    else { window.__toast('El navegador bloqueó la ventana. Permite ventanas emergentes para este sitio.'); }
+  });
+})();
+
+/* ═══════════ TABLA INFORME DIARIO ═══════════ */
+(function(){
+  var KEY_INF = 'vivi_informe';
+  var AYB_OPTS = ['','Bebidas No Alcohólicas','Bebidas Alcohólicas','Alimentos'];
+  var OTROS_OPTS = ['','Essentials','Cigarros','Misceláneos','Tours','Comisiones'];
+
+  function lerInf(){
+    try{ return JSON.parse(localStorage.getItem(KEY_INF)||'{}'); }catch(e){ return {}; }
+  }
+  function guardarInf(h){
+    try{ localStorage.setItem(KEY_INF,JSON.stringify(h)); return true; }catch(e){ return false; }
+  }
+
+  function guardarEnNube(d){
+    try{
+      var db=window.__viviDB; if(!db) return;
+      var auditor=d.auditor||sessionStorage.getItem('vivi_user')||'desconocido';
+      var payload=Object.assign({},d,{ts:Date.now()});
+      db.collection('informes_diarios').doc(d.fecha+'_'+auditor).set(payload)
+        .then(function(){ window.__toast('✓ Informe guardado en la nube.'); })
+        .catch(function(e){ console.warn('Firebase informe:',e.message); });
+    }catch(e){ console.warn('Firebase informe:',e.message); }
+  }
+
+  function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+  function inpN(val,campo,fecha){
+    return '<input class="inf-cell" type="number" min="0" value="'+(val||0)+'" data-campo="'+campo+'" data-fecha="'+fecha+'" style="width:60px">';
+  }
+  function inpT(val,campo,fecha){
+    return '<input class="inf-cell" type="text" value="'+esc(val||'')+'" data-campo="'+campo+'" data-fecha="'+fecha+'" style="width:80px">';
+  }
+  function selOpts(opts,val,campo,fecha){
+    return '<select class="inf-sel" data-campo="'+campo+'" data-fecha="'+fecha+'">'+
+      opts.map(function(o){ return '<option value="'+esc(o)+'"'+(o===val?' selected':'')+'>'+esc(o||'—')+'</option>'; }).join('')+
+    '</select>';
+  }
+
+  function pintarInforme(){
+    var h=lerInf(), dias=Object.keys(h).sort().reverse();
+    var info=document.getElementById('infInfo');
+    if(info) info.textContent=dias.length?(dias.length+' registro(s)'):'Sin registros';
+    var tbody=document.getElementById('infBody');
+    if(!tbody) return;
+    if(!dias.length){
+      tbody.innerHTML='<tr><td colspan="15" class="inf-empty">Corre "Analizar todo" para generar el primer registro, o usa ➕ para crear uno manualmente.</td></tr>';
+      return;
+    }
+    tbody.innerHTML=dias.map(function(d){
+      var x=h[d];
+      return '<tr data-fecha="'+d+'">'+
+        '<td class="td-id"><input class="inf-cell" type="date" value="'+d+'" data-campo="fecha" data-fecha="'+d+'" style="width:120px;text-align:left"></td>'+
+        '<td><input class="inf-cell" type="text" value="'+esc(x.auditor||'')+'" data-campo="auditor" data-fecha="'+d+'" style="width:90px"></td>'+
+        '<td class="inf-sep">'+inpN(x.huespedes,'huespedes',d)+'</td>'+
+        '<td>'+inpN(x.incompletos,'incompletos',d)+'</td>'+
+        '<td>'+inpN(x.resueltos,'resueltos',d)+'</td>'+
+        '<td>'+inpN(x.sinNovedad,'sinNovedad',d)+'</td>'+
+        '<td>'+inpN(x.noShows,'noShows',d)+'</td>'+
+        '<td class="inf-sep">'+inpN(x.difMonto,'difMonto',d)+'</td>'+
+        '<td>'+inpN(x.sinRegistrar,'sinRegistrar',d)+'</td>'+
+        '<td class="inf-sep">'+selOpts(AYB_OPTS,x.aybCat||'','aybCat',d)+'</td>'+
+        '<td>'+selOpts(OTROS_OPTS,x.otrosCat||'','otrosCat',d)+'</td>'+
+        '<td>'+inpN(x.upgrades,'upgrades',d)+'</td>'+
+        '<td>'+inpT(x.valorUpgrades,'valorUpgrades',d)+'</td>'+
+        '<td>'+inpT(x.tours,'tours',d)+'</td>'+
+        '<td><div class="inf-row-actions">'+
+          '<button class="inf-save" data-fecha="'+d+'" title="Guardar cambios en la nube">💾</button>'+
+          '<button class="del inf-del" data-fecha="'+d+'" title="Borrar fila">✕</button>'+
+        '</div></td>'+
+      '</tr>';
+    }).join('');
+  }
+  window.__pintarInforme=pintarInforme;
+
+  function guardarFila(fecha){
+    var h=lerInf();
+    var row=document.querySelector('#infBody tr[data-fecha="'+fecha+'"]');
+    if(!row||!h[fecha]) return;
+    row.querySelectorAll('[data-campo]').forEach(function(el){
+      var c=el.getAttribute('data-campo');
+      var v=el.value;
+      h[fecha][c]=(el.type==='number')?Number(v):v;
+    });
+    guardarInf(h);
+    guardarEnNube(h[fecha]);
+  }
+
+  var bodyEl=document.getElementById('infBody');
+  if(bodyEl){
+    bodyEl.addEventListener('click',function(e){
+      var btn=e.target.closest('.inf-save');
+      if(btn){ guardarFila(btn.getAttribute('data-fecha')); window.__toast('Fila guardada ✓'); return; }
+      var del=e.target.closest('.inf-del');
+      if(del){
+        var f=del.getAttribute('data-fecha');
+        var h=lerInf(); delete h[f]; guardarInf(h); pintarInforme();
+        window.__toast('Registro borrado.');
+      }
+    });
+    bodyEl.addEventListener('change',function(e){
+      var el=e.target;
+      var c=el.getAttribute('data-campo'), f=el.getAttribute('data-fecha');
+      if(c&&f){
+        var h=lerInf(); if(!h[f]) return;
+        h[f][c]=(el.type==='number')?Number(el.value):el.value;
+        guardarInf(h);
+      }
+    });
+  }
+
+  var btnNuevo=document.getElementById('infNuevo');
+  if(btnNuevo) btnNuevo.addEventListener('click',function(){
+    var hoy=new Date().toISOString().slice(0,10);
+    var auditor=sessionStorage.getItem('vivi_user')||'';
+    var h=lerInf(), clave=hoy, i=1;
+    while(h[clave]){ clave=hoy+'_'+i; i++; }
+    h[clave]={fecha:clave,auditor:auditor,huespedes:0,incompletos:0,resueltos:0,sinNovedad:0,
+      noShows:0,difMonto:0,sinRegistrar:0,aybCat:'',otrosCat:'',upgrades:0,valorUpgrades:'0',tours:'0'};
+    guardarInf(h); pintarInforme();
+    window.__toast('Registro en blanco creado. Edita y guarda con 💾');
+  });
+
+  var btnExp=document.getElementById('infExp');
+  if(btnExp) btnExp.addEventListener('click',function(){
+    var blob=new Blob([JSON.stringify(lerInf(),null,2)],{type:'application/json'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='informe_diario_vivi.json'; a.click();
+    window.__toast('Informe exportado.');
+  });
+
+  var impLabel=document.getElementById('infImp');
+  if(impLabel){
+    var impInp=impLabel.querySelector('input[type=file]');
+    if(impInp) impInp.addEventListener('change',function(e){
+      var f=e.target.files[0]; if(!f) return;
+      var fr=new FileReader();
+      fr.onload=function(ev){
+        try{
+          var nuevo=JSON.parse(ev.target.result), h=lerInf();
+          Object.keys(nuevo).forEach(function(k){ h[k]=nuevo[k]; });
+          guardarInf(h); pintarInforme();
+          window.__toast('Importados '+Object.keys(nuevo).length+' registros.');
+        }catch(err){ window.__toast('Archivo no válido.'); }
+        e.target.value='';
+      };
+      fr.readAsText(f);
+    });
+  }
+
+  var btnDel=document.getElementById('infDel');
+  if(btnDel) btnDel.addEventListener('click',function(){
+    if(!Object.keys(lerInf()).length){ window.__toast('El informe ya está vacío.'); return; }
+    if(!confirm('¿Borrar todos los registros? No se puede deshacer.')) return;
+    guardarInf({}); pintarInforme();
+    window.__toast('Informe borrado.');
+  });
+
+  /* Migrar datos del historial antiguo al nuevo informe (solo los que no existen) */
+  (function(){
+    var hHist=null, hInf=lerInf();
+    try{ hHist=JSON.parse(localStorage.getItem('vivi_historial')||'{}'); }catch(e){}
+    if(!hHist) return;
+    var actualizado=false;
+    Object.keys(hHist).forEach(function(d){
+      if(!hInf[d]){
+        var x=hHist[d];
+        hInf[d]={fecha:x.fecha||d,auditor:x.auditor||sessionStorage.getItem('vivi_user')||'',
+          huespedes:x.huespedes||0,incompletos:x.incompletos||0,resueltos:x.resueltos||0,
+          sinNovedad:x.sinNovedad||0,noShows:0,difMonto:x.difMonto||0,
+          sinRegistrar:x.sinRegistrar||0,aybCat:'',otrosCat:'',upgrades:0,valorUpgrades:'0',tours:'0'};
+        actualizado=true;
+      }
+    });
+    if(actualizado) guardarInf(hInf);
+  })();
+
+  pintarInforme();
 })();
 
 // ── Sesión: usuario y logout ────────────────────────────────────────────
