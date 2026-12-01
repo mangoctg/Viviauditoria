@@ -1945,6 +1945,7 @@ setTimeout(function(){ if(window.__initFecha) window.__initFecha(); },50);
   }
   function procesar(slot,files){
     var tipo=slot.getAttribute('data-tipo');
+    if(!tipo) return; // slots data-mes u otros sin tipo definido — ignorar
     var multi=slot.getAttribute('data-multi')==='1';
     var lista=Array.prototype.slice.call(files);
     if(!multi) lista=lista.slice(0,1);
@@ -1974,7 +1975,7 @@ setTimeout(function(){ if(window.__initFecha) window.__initFecha(); },50);
   function cerrar(slot,tipo,multi,buenos,malos){
     if(!buenos.length){
       var m=malos[0];
-      var dice=m&&m.det?('parece el '+TIPOS[m.det].etq):'no reconozco este archivo';
+      var dice=m&&m.det&&TIPOS[m.det]?('parece el '+TIPOS[m.det].etq):'no reconozco este archivo';
       estado(slot,'Acá va el '+TIPOS[tipo].etq+', y este '+dice+'.','err');
       window.__toast('Ese archivo no corresponde a esa casilla.');
       return;
