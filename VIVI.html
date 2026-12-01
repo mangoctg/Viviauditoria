@@ -1775,6 +1775,7 @@ setTimeout(function(){ if(window.__initFecha) window.__initFecha(); },50);
         // preserva campos manuales que el auditor haya llenado
         hInf[ymd]={
           fecha:ymd, auditor:d.auditor||prev.auditor||'',
+          sede:sessionStorage.getItem('vivi_sede')||prev.sede||'',
           huespedes:d.huespedes||0, incompletos:d.incompletos||0,
           resueltos:d.resueltos||0, sinNovedad:d.sinNovedad||0,
           noShows:prev.noShows||0,
@@ -5443,7 +5444,8 @@ window.__MOD_AYB={emp:cargarEmp,rev:cargarRev,trans:cargarTrans,
     try{
       var db=window.__viviDB; if(!db) return;
       var auditor=d.auditor||sessionStorage.getItem('vivi_user')||'desconocido';
-      var payload=Object.assign({},d,{ts:Date.now()});
+      var sede=d.sede||sessionStorage.getItem('vivi_sede')||'';
+      var payload=Object.assign({},d,{ts:Date.now(),sede:sede});
       db.collection('informes_diarios').doc(d.fecha+'_'+auditor).set(payload)
         .then(function(){ window.__toast('✓ Informe guardado en la nube.'); })
         .catch(function(e){ console.warn('Firebase informe:',e.message); });
@@ -5464,7 +5466,10 @@ window.__MOD_AYB={emp:cargarEmp,rev:cargarRev,trans:cargarTrans,
   }
 
   function pintarInforme(){
-    var h=lerInf(), dias=Object.keys(h).sort().reverse();
+    var h=lerInf();
+    var miSede=sessionStorage.getItem('vivi_sede')||'';
+    // Filtrar solo registros de esta sede (si el registro no tiene sede aún, se muestra igual)
+    var dias=Object.keys(h).filter(function(d){ return !h[d].sede||!miSede||h[d].sede===miSede; }).sort().reverse();
     var info=document.getElementById('infInfo');
     if(info) info.textContent=dias.length?(dias.length+' registro(s)'):'Sin registros';
     var tbody=document.getElementById('infBody');

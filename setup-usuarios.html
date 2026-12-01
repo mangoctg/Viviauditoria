@@ -45,12 +45,13 @@
 
   // ── Lista de usuarios autorizados ────────────────────────────────────
   const USUARIOS = [
-    { id: 'ajimenez', rol: 'auditor' },
-    { id: 'pcastro',  rol: 'auditor' },
-    { id: 'apedroza', rol: 'auditor' },
-    { id: 'jdiaz',    rol: 'auditor' },
-    { id: 'ycuesta',  rol: 'auditor' },
-    { id: 'dmorales', rol: 'auditor' },
+    { id: 'ajimenez', rol: 'auditor', sede: 'centro' },
+    { id: 'pcastro',  rol: 'auditor', sede: 'centro' },
+    { id: 'apedroza', rol: 'auditor', sede: 'centro' },
+    { id: 'jdiaz',    rol: 'auditor', sede: 'centro' },
+    { id: 'ycuesta',  rol: 'auditor', sede: 'centro' },
+    { id: 'dmorales', rol: 'auditor', sede: 'centro' },
+    { id: 'lmunera',  rol: 'auditor', sede: 'getsemani' },
   ];
 
   const logEl  = document.getElementById('log');
@@ -72,6 +73,7 @@
       try {
         await db.collection('usuarios').doc(u.id).set({
           rol:      u.rol,
+          sede:     u.sede,
           activo:   true,
           creadoEn: Date.now()
         }, { merge: true });

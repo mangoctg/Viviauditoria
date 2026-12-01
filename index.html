@@ -121,6 +121,7 @@
       const doc = await db.collection('usuarios').doc(usuario).get();
       if (doc.exists) {
         sessionStorage.setItem('vivi_user', usuario);
+        sessionStorage.setItem('vivi_sede', doc.data().sede || '');
         sessionStorage.setItem('vivi_ts',   Date.now());
         window.location.href = 'VIVI.html';
       } else {
