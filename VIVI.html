@@ -805,7 +805,7 @@ button,input,select{font-family:inherit}
 .inf-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border);margin-top:16px}
 .inf-tbl{width:100%;border-collapse:collapse;font-size:12px;min-width:1100px}
 .inf-tbl thead th{background:var(--surface2);padding:8px 10px;text-align:center;font-weight:700;color:var(--text2);font-size:10.5px;white-space:nowrap;border-right:1px solid var(--border)}
-.inf-tbl thead th.grp{background:var(--surface3);color:var(--text);font-size:11px;border-bottom:1px solid var(--border2)}
+.inf-tbl thead th.grp{background:var(--surface3);color:var(--text);font-size:11px;border-bottom:1px solid var(--border2);text-align:center}
 .inf-tbl thead th:last-child{border-right:none}
 .inf-tbl tbody tr{border-top:1px solid var(--border);background:var(--surface)}
 .inf-tbl tbody tr:hover{background:rgba(108,99,255,.05)}
@@ -1055,23 +1055,25 @@ button,input,select{font-family:inherit}
 </table>
 </div>
 
-<!-- elementos legacy que el JS del historial antiguo necesita — ocultos -->
-<select id=”histMetrica” style=”display:none”>
-  <option value=”incompletos”>Huéspedes con datos incompletos</option>
-  <option value=”nohospy”>Sin registrar en Hospy</option>
-  <option value=”noactual”>Hospy sin sincronizar</option>
-  <option value=”vencidas”>Salidas vencidas</option>
-  <option value=”fuente”>Fuente mal puesta</option>
-  <option value=”sinRegistrar”>Cobrado sin registrar ($)</option>
-  <option value=”difMonto”>Diferencias del banco ($)</option>
-  <option value=”ventas”>Ventas del día ($)</option>
-</select>
-<button id=”histExp” style=”display:none”>exp</button>
-<label id=”histImp” style=”display:none”><input type=”file” accept=”.json”></label>
-<button id=”histDel” style=”display:none”>del</button>
-<span id=”histInfo” style=”display:none”></span>
-<div id=”histBars” style=”display:none”></div>
-<div id=”histTabla” style=”display:none”></div>
+<!-- elementos legacy que el JS del historial antiguo necesita — completamente ocultos -->
+<div hidden aria-hidden=”true” style=”display:none!important;visibility:hidden;position:absolute;width:0;height:0;overflow:hidden”>
+  <select id=”histMetrica”>
+    <option value=”incompletos”>Huéspedes con datos incompletos</option>
+    <option value=”nohospy”>Sin registrar en Hospy</option>
+    <option value=”noactual”>Hospy sin sincronizar</option>
+    <option value=”vencidas”>Salidas vencidas</option>
+    <option value=”fuente”>Fuente mal puesta</option>
+    <option value=”sinRegistrar”>Cobrado sin registrar ($)</option>
+    <option value=”difMonto”>Diferencias del banco ($)</option>
+    <option value=”ventas”>Ventas del día ($)</option>
+  </select>
+  <button id=”histExp”>exp</button>
+  <label id=”histImp”><input type=”file” accept=”.json”></label>
+  <button id=”histDel”>del</button>
+  <span id=”histInfo”></span>
+  <div id=”histBars”></div>
+  <div id=”histTabla”></div>
+</div>
 </div>
 <div class="panel" id="panel_aud"><div class="helpbox"><b>Qué hace:</b> revisa los huéspedes en casa y te dice a quién le falta un dato — documento, fecha de nacimiento, habitación, género, correo — y si la fuente de la reserva está bien puesta para los colombianos. <b>Qué necesita:</b> el informe de estancias (obligatorio) y el de reservas del mismo día. <b>Ojo:</b> el informe de reservas suele traer un solo día de llegadas; los huéspedes que llegaron antes se auditan igual, pero sin fuente ni fecha de ingreso.</div><div class="datebar"><label for="aud_opDateInput">Fecha operativa</label><input type="date" id="aud_opDateInput"><span style="font-size:11.5px;color:var(--text3)">Es el día que se está auditando. Cámbiala si estás revisando otra fecha.</span></div>
 
